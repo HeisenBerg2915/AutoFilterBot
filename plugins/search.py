@@ -131,7 +131,7 @@ def get_file_buttons(
 
         document_id = str(file["_id"])
 
-        payload = f"f{db_number}_{document_id}"
+        payload = f"s_{session_id}_{db_number}_{document_id}"
 
         buttons.append([
             InlineKeyboardButton(
@@ -651,6 +651,7 @@ async def auto_filter(client, message):
         "_id": session_id,
         "query": query,
         "chat_id": message.chat.id,
+        "owner_id": message.from_user.id,
         "created_at": datetime.utcnow()
     })
 
