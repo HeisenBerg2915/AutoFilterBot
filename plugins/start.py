@@ -213,6 +213,41 @@ async def get_file(payload):
 
     return None
 
+async def get_search_file(payload, user_id):
+
+    try:
+        parts = payload.split("_", 3)
+
+        if len(parts) != 4 or parts[0] != "s":
+            return None
+
+        _, session_id, db_number, document_id = parts
+
+        session = await search_sessions_col.find_one({
+            "_id": session_id,
+            "owner_id": user_id
+        })
+
+        if not session:
+            return None
+
+        collection = DATABASES.get(db_number)
+
+        if collection is None:
+            return None
+
+        if not ObjectId.is_valid(document_id):
+            return None
+
+        return await collection.find_one({
+            "_id": ObjectId(document_id)
+        })
+
+    except Exception as e:
+        print(f"Search File Access Error: {e}")
+
+    return None
+
 
 # =========================
 # AUTO DELETE
@@ -548,12 +583,15 @@ async def start_command(client, message):
         payload = message.command[1]
 
         if payload.startswith(
-            ("f1_", "f2_", "f3_", "f_", "file_")
+            ("s_", "f1_", "f2_", "f3_", "f_", "file_")
         ):
 
             try:
 
-                file = await get_file(payload)
+                if payload.startswith("s_"):
+                    file = await get_search_file(payload, user_id)
+                else:
+                    file = await get_file(payload)
 
                 if not file:
 
@@ -731,7 +769,10 @@ async def try_again_callback(client, callback_query):
 
     # FIND FILE
 
-    file = await get_file(payload)
+    if payload.startswith("s_"):
+        file = await get_search_file(payload, user_id)
+    else:
+        file = await get_file(payload)
 
     if not file:
 
