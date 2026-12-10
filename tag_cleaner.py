@@ -36,7 +36,7 @@ TAGS = [
     "@KeralaBoxOffice", "@KL_ROCKERZ",
     "@lonelylinkss", "@Links2U", "@Linkz_MM", "@ᒪᕈT",
 
-    "@M_Zone", "@mobile_mm", "Malayalam_Full_Movie",
+    "@M_Zone", "@mobile_mm", "@TamilMob_LinkZz", "Malayalam_Full_Movie",
     "@Mallu_Movies", "@malayalam movies", "@MAASFILE",
     "@MC", "@MC_4U", "@MinaKaze", "@MJ_Linkz",
     "@MJ_Moviez", "@MM", "@MM_Movies", "@MM_Linkz",
@@ -160,7 +160,6 @@ TAGS = [
     "www.1TamilMV.wtf",
     "www.1TamilMV.xyz",
     "www.1TamilMV.bio",
-
     "@mfmixsouth",
 ]
 
@@ -196,16 +195,16 @@ def clean_file_name(file_name):
             flags=re.IGNORECASE
         )
 
-    cleaned = re.sub(
-        r"\s+",
-        " ",
-        cleaned
-    ).strip()
+    # Remove commas
+    cleaned = re.sub(r"\s*,+\s*", " ", cleaned)
 
-    cleaned = re.sub(
-        r"^[\W_]+|[\W_]+$",
-        "",
-        cleaned
-    ).strip()
+    # Remove underscores
+    cleaned = re.sub(r"_+", " ", cleaned)
+
+    # Remove extra spaces
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+
+    # Remove unwanted symbols from start and end
+    cleaned = re.sub(r"^[\W_]+|[\W_]+$", "", cleaned).strip()
 
     return cleaned or "Unknown File"
