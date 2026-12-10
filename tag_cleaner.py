@@ -175,6 +175,7 @@ def clean_file_name(file_name):
 
     cleaned = str(file_name)
 
+    # Remove unwanted tags
     for tag in sorted(TAGS, key=len, reverse=True):
 
         tag = tag.strip()
@@ -195,16 +196,17 @@ def clean_file_name(file_name):
             flags=re.IGNORECASE
         )
 
-    # Remove commas
-    cleaned = re.sub(r"\s*,+\s*", " ", cleaned)
-
-    # Remove underscores
-    cleaned = re.sub(r"_+", " ", cleaned)
+    # Remove dots, commas and underscores
+    cleaned = re.sub(r"[.,_]+", " ", cleaned)
 
     # Remove extra spaces
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
 
-    # Remove unwanted symbols from start and end
-    cleaned = re.sub(r"^[\W_]+|[\W_]+$", "", cleaned).strip()
+    # Remove unwanted symbols at beginning and end
+    cleaned = re.sub(
+        r"^[\W_]+|[\W_]+$",
+        "",
+        cleaned
+    ).strip()
 
     return cleaned or "Unknown File"
