@@ -122,12 +122,13 @@ def get_file_buttons(
 
         file_size = file.get("file_size", 0) or 0
 
-        size_mb = file_size / (1024 * 1024)
+        if file_size >= 1024 ** 3:
+            size_text = f"{file_size / (1024 ** 3):.1f} GB"
 
-        if size_mb >= 1024:
-            size_text = f"{size_mb / 1024:.2f}GB"
+        elif file_size >= 1024 ** 2:
+            size_text = f"{file_size / (1024 ** 2):.1f} MB"
         else:
-            size_text = f"{size_mb:.0f}MB"
+            size_text = f"{file_size / 1024:.0f} KB"
 
         document_id = str(file["_id"])
 
@@ -135,7 +136,7 @@ def get_file_buttons(
 
         buttons.append([
             InlineKeyboardButton(
-                text=f"{size_text} ➠ {file_name[:45]}",
+                text=f"📄 {size_text} · {file_name[:45]}",
                 url=f"https://t.me/{client.me.username}?start={payload}"
             )
         ])
