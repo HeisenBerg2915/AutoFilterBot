@@ -239,6 +239,7 @@ async def get_search_results(search_filter, query, page=0):
         for item in results
     ]
 
+
     query_normalized = normalize_title(query)
 
     def sort_key(item):
@@ -255,21 +256,37 @@ async def get_search_results(search_filter, query, page=0):
 
         if name == query_normalized:
             priority = 0
+
+        elif (
+            len(query_normalized.split()) == 1
+            and re.match(
+                r"^" + re.escape(query_normalized)
+                + r"\s+(?:19|20)\d{2}\b",
+                name
+            )
+        ):
+            priority = 0
+
         elif name.startswith(query_normalized + " "):
             priority = 1
+
         else:
             priority = 2
 
         file_date = file.get("date")
 
         try:
-            date_value = file_date.timestamp() if file_date else 0
+            date_value = (
+                file_date.timestamp()
+                if file_date else 0
+            )
         except (AttributeError, ValueError, OSError):
             date_value = 0
 
         return priority, -date_value
 
     all_results.sort(key=sort_key)
+
 
     start = page * PAGE_SIZE
     end = start + PAGE_SIZE
