@@ -40,10 +40,10 @@ def normalize_title(value):
     )
 
 
+
 def build_search_filter(query):
 
-    query = (query or "").strip().lower()
-    query = re.sub(r"['‘’`]", "", query)
+    query = (query or "").strip()
 
     words = re.findall(
         r"[^\W_]+",
@@ -54,35 +54,41 @@ def build_search_filter(query):
     if not words:
         return None
 
-    conditions = []
+    pattern = (
+        r"^"
+        + r"[\W_]+".join(
+            re.escape(word) for word in words
+        )
+        + r"($|[\W_])"
+    )
 
-    for word in words:
-
-        if word == "im":
-            word_pattern = r"i['’]?m"
-        else:
-            word_pattern = re.escape(word)
-
-        pattern = r"(^|[\W_])" + word_pattern + r"($|[\W_])"
-
-        conditions.append({
-            "$or": [
-                {
-                    "file_name": {
-                        "$regex": pattern,
-                        "$options": "i"
-                    }
-                },
-                {
-                    "caption": {
-                        "$regex": pattern,
-                        "$options": "i"
-                    }
+    return {
+        "$or": [
+            {
+                "file_name": {
+                    "$regex": pattern,
+                    "$options": "i"
                 }
-            ]
-        })
-
-    return {"$and": conditions}
+            },
+            {
+                "$and": [
+                    {
+                        "$or": [
+                            {"file_name": {"$exists": False}},
+                            {"file_name": None},
+                            {"file_name": ""}
+                        ]
+                    },
+                    {
+                        "caption": {
+                            "$regex": pattern,
+                            "$options": "i"
+                        }
+                    }
+                ]
+            }
+        ]
+    }
 
 
 def get_file_buttons(
