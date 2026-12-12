@@ -39,35 +39,45 @@ def normalize_title(value):
         re.findall(r"[^\W_]+", value, flags=re.UNICODE)
     )
 
+
+
 def build_search_filter(query):
 
     query = (query or "").strip()
 
-    words = re.findall(
-        r"[^\W_]+",
-        query,
-        flags=re.UNICODE
-    )
+    # Split only by spaces, not dots or hyphens.
+    groups = query.split()
 
-    if not words:
-        return None
-
-    # Ignore dots and punctuation inside words.
-    # O.M, O-M, O M and OM can match the same title.
     word_patterns = []
 
-    for word in words:
-        word_patterns.append(
-            r"[\W_]*".join(
-                re.escape(char) for char in word
-            )
+    for group in groups:
+
+        word = re.sub(r"[^\w]", "", group)
+
+        if not word:
+            continue
+
+        pattern = r"[\W_]*".join(
+            re.escape(char) for char in word
         )
 
-    pattern = (
-        r"^"
-        + r"[\W_]+".join(word_patterns)
-        + r"($|[\W_])"
-    )
+        word_patterns.append(pattern)
+
+    if not word_patterns:
+        return None
+
+    if len(word_patterns) == 1:
+        pattern = (
+            r"(^|[\W_])"
+            + word_patterns[0]
+            + r"($|[\W_])"
+        )
+    else:
+        pattern = (
+            r"^"
+            + r"[\W_]+".join(word_patterns)
+            + r"($|[\W_])"
+        )
 
     return {
         "$or": [
@@ -158,14 +168,21 @@ def get_file_buttons(
 
     return InlineKeyboardMarkup(buttons)
 
-
 async def get_search_results(search_filter, query, page=0):
 
     query = query.strip()
     page = max(0, int(page))
     limit = (page + 1) * PAGE_SIZE
 
-    prefix_pattern = r"^" + re.escape(query) + r"($|[\W_])"
+    normalized_query = normalize_title(query)
+
+    prefix_pattern = (
+        r"(^|[\W_])"
+        + r"[\W_]*".join(
+            re.escape(c) for c in normalized_query
+        )
+        + r"($|[\W_])"
+    )
 
     name_expression = {
         "$cond": [
