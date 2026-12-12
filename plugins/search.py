@@ -41,13 +41,12 @@ def normalize_title(value):
 
 
 
+
 def build_search_filter(query):
 
     query = (query or "").strip()
 
-    # Split only by spaces, not dots or hyphens.
     groups = query.split()
-
     word_patterns = []
 
     for group in groups:
@@ -74,7 +73,7 @@ def build_search_filter(query):
         )
     else:
         pattern = (
-            r"^"
+            r"(^|[\W_])"
             + r"[\W_]+".join(word_patterns)
             + r"($|[\W_])"
         )
@@ -106,6 +105,7 @@ def build_search_filter(query):
             }
         ]
     }
+
 
 def get_file_buttons(
     client,
