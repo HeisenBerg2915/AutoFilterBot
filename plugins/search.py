@@ -39,7 +39,29 @@ def normalize_title(value):
         re.findall(r"[^\W_]+", value, flags=re.UNICODE)
     )
 
+def get_episode_number(filename):
+    """Return (season, episode) for common TV episode filename formats."""
+    if not filename:
+        return None
 
+    patterns = [
+        r"\bS(\d{1,2})\s*E(?:P)?(\d{1,3})\b",
+        r"\b(\d{1,2})x(\d{1,3})\b",
+        r"\bSeason\s*(\d+)\s*Episode\s*(\d+)\b",
+        r"\bSeason\s*(\d+)\s*Ep\s*(\d+)\b",
+    ]
+
+    for pattern in patterns:
+        match = re.search(pattern, filename, re.IGNORECASE)
+        if match:
+            return int(match.group(1)), int(match.group(2))
+
+    # Episode-only names such as EP01 or E02 are treated as Season 0.
+    match = re.search(r"\b(?:EP|E)\s*(\d{1,3})\b", filename, re.IGNORECASE)
+    if match:
+        return 0, int(match.group(1))
+
+    return None
 
 
 def build_search_filter(query):
@@ -227,13 +249,6 @@ async def get_search_results(search_filter, query, page=0):
                 }
             },
             {
-                "$sort": {
-                    "_search_priority": 1,
-                    "date": -1
-                }
-            },
-            {"$limit": limit},
-            {
                 "$project": {
                     "_search_priority": 0
                 }
@@ -242,7 +257,7 @@ async def get_search_results(search_filter, query, page=0):
 
         results = await collection.aggregate(
             pipeline
-        ).to_list(length=limit)
+        ).to_list(length=None)
 
         return [
             (file, db_number)
@@ -296,17 +311,19 @@ async def get_search_results(search_filter, query, page=0):
         else:
             priority = 2
 
-        file_date = file.get("date")
+        episode = get_episode_number(file_name)
 
+        file_date = file.get("date")
         try:
-            date_value = (
-                file_date.timestamp()
-                if file_date else 0
-            )
+            date_value = file_date.timestamp() if file_date else 0
         except (AttributeError, ValueError, OSError):
             date_value = 0
 
-        return priority, -date_value
+        if episode is not None:
+            season, episode_number = episode
+            return (priority, 0, season, episode_number, -date_value)
+
+        return (priority, 1, 0, 0, -date_value)
 
     all_results.sort(key=sort_key)
 
