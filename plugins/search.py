@@ -44,22 +44,20 @@ def get_episode_number(filename):
     if not filename:
         return None
 
+    text = str(filename)
     patterns = [
-        r"\bS(\d{1,2})\s*E(?:P)?(\d{1,3})\b",
+        # S01E02, S01 EP02, S01-E02, S1_EP2
+        r"\bS(\d{1,2})[ ._-]*E(?:P)?[ ._-]*(\d{1,3})\b",
+        # 1x02
         r"\b(\d{1,2})x(\d{1,3})\b",
-        r"\bSeason\s*(\d+)\s*Episode\s*(\d+)\b",
-        r"\bSeason\s*(\d+)\s*Ep\s*(\d+)\b",
+        # Season 1 Episode 02 / Season 1 - Ep 02
+        r"\bSeason[ ._-]*(\d{1,2})[ ._-]*(?:Episode|Ep)[ ._-]*(\d{1,3})\b",
     ]
 
     for pattern in patterns:
-        match = re.search(pattern, filename, re.IGNORECASE)
+        match = re.search(pattern, text, re.IGNORECASE)
         if match:
             return int(match.group(1)), int(match.group(2))
-
-    # Episode-only names such as EP01 or E02 are treated as Season 0.
-    match = re.search(r"\b(?:EP|E)\s*(\d{1,3})\b", filename, re.IGNORECASE)
-    if match:
-        return 0, int(match.group(1))
 
     return None
 
