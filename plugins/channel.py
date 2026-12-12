@@ -5,7 +5,6 @@ from pyrogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 from datetime import datetime
 import re
 
-from helpers.episode_filter import is_tv_episode
 from helpers.database_router import save_file_to_databases
 
 
@@ -27,10 +26,6 @@ async def save_channel_files(client, message):
             continue
 
         file_name = getattr(media, "file_name", None)
-
-        if is_tv_episode(file_name):
-            print(f"TV Episode Skipped: {file_name}")
-            continue
 
         file_data = {
             "file_id": media.file_id,
