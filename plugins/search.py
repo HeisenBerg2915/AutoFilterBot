@@ -39,8 +39,6 @@ def normalize_title(value):
         re.findall(r"[^\W_]+", value, flags=re.UNICODE)
     )
 
-
-
 def build_search_filter(query):
 
     query = (query or "").strip()
@@ -54,11 +52,20 @@ def build_search_filter(query):
     if not words:
         return None
 
+    # Ignore dots and punctuation inside words.
+    # O.M, O-M, O M and OM can match the same title.
+    word_patterns = []
+
+    for word in words:
+        word_patterns.append(
+            r"[\W_]*".join(
+                re.escape(char) for char in word
+            )
+        )
+
     pattern = (
         r"^"
-        + r"[\W_]+".join(
-            re.escape(word) for word in words
-        )
+        + r"[\W_]+".join(word_patterns)
         + r"($|[\W_])"
     )
 
@@ -89,7 +96,6 @@ def build_search_filter(query):
             }
         ]
     }
-
 
 def get_file_buttons(
     client,
