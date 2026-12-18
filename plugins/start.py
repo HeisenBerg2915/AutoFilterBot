@@ -246,6 +246,52 @@ async def auto_delete_file(
         print(f"Auto Delete Error: {e}")
 
 
+def extract_movie_info(file_name):
+
+    name = str(file_name).upper()
+
+    # QUALITY
+    quality_match = re.search(
+        r'\b(2160P|4K|1080P|720P|480P|360P)\b',
+        name
+    )
+    quality = quality_match.group(1) if quality_match else "Unknown"
+
+    # VIDEO CODEC
+    if "HEVC" in name or "H265" in name or "H.265" in name:
+        codec = "HEVC"
+    elif "H264" in name or "H.264" in name or "AVC" in name:
+        codec = "H264"
+    else:
+        codec = "Unknown"
+
+    # AUDIO
+    audio_match = re.search(
+        r'\b(DDP?5\.1|DDP?7\.1|AAC|DTS|TRUEHD|ATMOS|AC3)\b',
+        name
+    )
+    audio = audio_match.group(1) if audio_match else "Unknown"
+
+    # LANGUAGES
+    languages = [
+        lang for lang in [
+            "Tamil", "Telugu", "Malayalam",
+            "Kannada", "Hindi", "English"
+        ]
+        if re.search(r'\b' + lang.upper() + r'\b', name)
+    ]
+
+    language_text = ", ".join(languages) if languages else "Unknown"
+
+    # SUBTITLE
+    subtitle = "ESUB" if re.search(
+        r'\b(ESUB|ESUBS|ESUBBED)\b', name
+    ) else "Unknown"
+
+    return quality, codec, audio, language_text, subtitle
+
+
+
 # =========================
 # SEND FILE
 # =========================
@@ -266,6 +312,9 @@ async def send_file_to_user(client, user, file):
 
     file_name = clean_file_name(original_name)
 
+    quality, codec, audio, languages, subtitle =
+    extract_movie_info(file_name)
+
     file_size = file.get("file_size", 0) or 0
 
     size_mb = file_size / (1024 * 1024)
@@ -277,7 +326,10 @@ async def send_file_to_user(client, user, file):
 
     file_caption = (
         f"<b>{escape(str(file_name))}</b>\n\n"
-        f"🎬 Quality: 720p / 1080p\n"
+        f"🎬 {quality} {codec}\n"
+        f"⏳ {audio}\n"
+        f"🔊 {languages}\n"
+        f"💬 {subtitle}\n"
         f"📦 Size: {size_text}"
     )
 
