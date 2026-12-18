@@ -394,37 +394,72 @@ async def show_page(
         reply_markup=keyboard
     )
 
-
 async def get_movie_suggestions(query, bulk=False):
 
-    if not query:
-        return None
-
-    query = query.strip()
-
-    if not query:
+    if not query or not query.strip():
         return None
 
     try:
+        import json
+        import urllib.request
+        from types import SimpleNamespace
 
-        result = await asyncio.to_thread(
-            imdbio.search_title,
-            query
+        api_key = os.getenv("OMDB_API_KEY")
+
+        if not api_key:
+            print("OMDb API Error: OMDB_API_KEY not configured")
+            return None
+
+        query = query.strip()
+
+        url = (
+            "https://www.omdbapi.com/"
+            f"?apikey={api_key}"
+            f"&s={quote_plus(query)}"
+            "&type=movie"
+            "&page=1"
         )
 
-        if not result or not result.titles:
+        def fetch_movies():
+            request = urllib.request.Request(
+                url,
+                headers={"User-Agent": "Mozilla/5.0"}
+            )
+
+            with urllib.request.urlopen(
+                request,
+                timeout=15
+            ) as response:
+                return json.loads(response.read().decode("utf-8"))
+
+        result = await asyncio.to_thread(fetch_movies)
+
+        if result.get("Response") != "True":
+            print(
+                f"OMDb Search: {result.get('Error', 'No results')}"
+            )
+            return None
+
+        titles = [
+            SimpleNamespace(
+                title=item.get("Title"),
+                year=item.get("Year")
+            )
+            for item in result.get("Search", [])
+            if item.get("Title")
+        ]
+
+        if not titles:
             return None
 
         if bulk:
-            return result.titles[:6]
+            return titles[:6]
 
-        return result.titles[0]
+        return titles[0]
 
     except Exception as e:
-
-        print(f"IMDbIO Search Error: {e}")
+        print(f"OMDb Search Error: {e}")
         return None
-
 
 async def advantage_spell_chok(client, msg):
 
