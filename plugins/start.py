@@ -312,8 +312,7 @@ async def send_file_to_user(client, user, file):
 
     file_name = clean_file_name(original_name)
 
-    quality, codec, audio, languages, subtitle =
-    extract_movie_info(file_name)
+    quality, codec, audio, languages, subtitle = extract_movie_info(file_name)
 
     file_size = file.get("file_size", 0) or 0
 
