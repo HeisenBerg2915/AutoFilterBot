@@ -394,68 +394,108 @@ async def show_page(
         reply_markup=keyboard
     )
 
-async def get_movie_suggestions(query, bulk=False):
 
+async def get_movie_suggestions(query, bulk=False):
     if not query or not query.strip():
         return None
 
     try:
+        import os
         import json
         import urllib.request
+        from difflib import SequenceMatcher
         from types import SimpleNamespace
 
         api_key = os.getenv("OMDB_API_KEY")
-
         if not api_key:
-            print("OMDb API Error: OMDB_API_KEY not configured")
+            print("OMDb API Key missing")
             return None
 
         query = query.strip()
+        search_terms = [query]
 
-        url = (
-            "https://www.omdbapi.com/"
-            f"?apikey={api_key}"
-            f"&s={quote_plus(query)}"
-            "&type=movie"
-            "&page=1"
-        )
+        # Try shorter prefixes for spelling mistakes
+        if len(query) >= 4:
+            search_terms.append(query[:4])
+        if len(query) >= 3:
+            search_terms.append(query[:3])
 
-        def fetch_movies():
+        found = {}
+
+        def fetch_movies(term):
+            url = (
+                "https://www.omdbapi.com/"
+                f"?apikey={api_key}"
+                f"&s={quote_plus(term)}"
+                "&type=movie&page=1"
+            )
+
             request = urllib.request.Request(
                 url,
                 headers={"User-Agent": "Mozilla/5.0"}
             )
 
             with urllib.request.urlopen(
-                request,
-                timeout=15
+                request, timeout=15
             ) as response:
-                return json.loads(response.read().decode("utf-8"))
+                return json.loads(
+                    response.read().decode("utf-8")
+                )
 
-        result = await asyncio.to_thread(fetch_movies)
+        for term in search_terms:
+            try:
+                result = await asyncio.to_thread(
+                    fetch_movies, term
+                )
 
-        if result.get("Response") != "True":
-            print(
-                f"OMDb Search: {result.get('Error', 'No results')}"
-            )
+                if result.get("Response") == "True":
+                    for item in result.get("Search", []):
+                        title = item.get("Title")
+                        year = item.get("Year")
+
+                        if title:
+                            found[title.casefold()] = (
+                                title, year
+                            )
+
+            except Exception as e:
+                print(f"OMDb Search Error ({term}): {e}")
+
+        if not found:
             return None
 
-        titles = [
-            SimpleNamespace(
-                title=item.get("Title"),
-                year=item.get("Year")
-            )
-            for item in result.get("Search", [])
-            if item.get("Title")
-        ]
+        ranked = []
 
-        if not titles:
+        for title, year in found.values():
+            score = SequenceMatcher(
+                None,
+                query.casefold(),
+                title.casefold()
+            ).ratio()
+
+            if (
+                query.casefold() in title.casefold()
+                or score >= 0.40
+            ):
+                ranked.append((
+                    score,
+                    SimpleNamespace(
+                        title=title,
+                        year=year
+                    )
+                ))
+
+        ranked.sort(
+            key=lambda item: item[0],
+            reverse=True
+        )
+
+        results = [item[1] for item in ranked[:6]]
+
+        if not results:
             return None
 
-        if bulk:
-            return titles[:6]
-
-        return titles[0]
+        return results if bulk else results[0]
 
     except Exception as e:
         print(f"OMDb Search Error: {e}")
