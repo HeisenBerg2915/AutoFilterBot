@@ -276,8 +276,9 @@ async def send_file_to_user(client, user, file):
         size_text = f"{size_mb:.2f} MB"
 
     file_caption = (
-        f"<code>{escape(str(file_name))}\n\n"
-        f"🔘 size - {size_text}</code>"
+        f"<b>{escape(str(file_name))}</b>\n\n"
+        f"🎬 Quality: 720p / 1080p\n"
+        f"📦 Size: {size_text}"
     )
 
     # SEND FILE
