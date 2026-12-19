@@ -62,6 +62,43 @@ def get_episode_number(filename):
     return None
 
 
+def get_language_priority(filename):
+    """Detect language from filename."""
+
+    if not filename:
+        return 99
+
+    text = str(filename).casefold()
+
+    languages = [
+        ["malayalam", "mal", "0"],
+        ["tamil", "tam", "1"],
+        ["english", "eng", "2"],
+        ["hindi", "hin", "3"],
+        ["telugu", "tel", "4"],
+        ["kannada", "kan", "5"],
+        ["bengali", "bangla", "ben", "6"],
+        ["marathi", "mar", "7"],
+        ["punjabi", "panjabi", "pan", "8"],
+        ["gujarati", "guj", "9"],
+        ["urdu", "urd", "10"],
+        ["arabic", "ara", "11"],
+        ["japanese", "jpn", "12"],
+        ["korean", "kor", "13"],
+        ["chinese", "chi", "zho", "14"],
+        ["spanish", "spa", "15"],
+        ["french", "fre", "fra", "16"],
+        ["german", "ger", "deu", "17"],
+        ["russian", "rus", "18"],
+    ]
+
+    for priority, aliases in enumerate(languages):
+        for alias in aliases:
+            if re.search(rf"(?<![a-z]){re.escape(alias)}(?![a-z])", text):
+                return priority
+
+    return 99
+
 def build_search_filter(query):
 
     query = (query or "").strip()
