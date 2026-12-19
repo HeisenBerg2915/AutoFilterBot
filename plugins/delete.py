@@ -34,6 +34,17 @@ def get_media(message):
     return None
 
 
+def format_file_size(size):
+    if not size:
+        return "Unknown Size"
+
+    if size >= 1024 ** 3:
+        return f"{size / (1024 ** 3):.2f} GB"
+    elif size >= 1024 ** 2:
+        return f"{size / (1024 ** 2):.1f} MB"
+    else:
+        return f"{size / 1024:.0f} KB"
+
 # DELETE SINGLE FILE OR SEARCH BY NAME
 @Client.on_message(
     filters.command("delete") & filters.user(ADMINS)
@@ -114,7 +125,8 @@ async def delete_file(client, message):
                 "db": db_number,
                 "db_name": db_name,
                 "id": str(doc["_id"]),
-                "name": file_name
+                "name": file_name,
+                "size": format_file_size(doc.get("file_size", 0))
             })
 
     if not results:
@@ -128,7 +140,7 @@ async def delete_file(client, message):
     for item in results:
         buttons.append([
             InlineKeyboardButton(
-                f"📁 {item['name'][:45]} ({item['db_name']})",
+                f"📁 {item['name'][:30]} | 📦 {item['size']} ({item['db_name']})",
                 callback_data=f"delfile_pick:{item['db']}:{item['id']}"
             )
         ])
