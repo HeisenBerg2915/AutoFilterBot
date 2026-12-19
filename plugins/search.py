@@ -71,25 +71,24 @@ def get_language_priority(filename):
     text = str(filename).casefold()
 
     languages = [
-        ["malayalam", "mal", "0"],
-        ["tamil", "tam", "1"],
-        ["english", "eng", "2"],
-        ["hindi", "hin", "3"],
-        ["telugu", "tel", "4"],
-        ["kannada", "kan", "5"],
-        ["bengali", "bangla", "ben", "6"],
-        ["marathi", "mar", "7"],
-        ["punjabi", "panjabi", "pan", "8"],
-        ["gujarati", "guj", "9"],
-        ["urdu", "urd", "10"],
-        ["arabic", "ara", "11"],
-        ["japanese", "jpn", "12"],
-        ["korean", "kor", "13"],
-        ["chinese", "chi", "zho", "14"],
-        ["spanish", "spa", "15"],
-        ["french", "fre", "fra", "16"],
-        ["german", "ger", "deu", "17"],
-        ["russian", "rus", "18"],
+        ["malayalam", "mal"],
+        ["tamil", "tam"],
+        ["english", "eng"],
+        ["hindi", "hin"],
+        ["telugu", "tel"],
+        ["kannada", "kan"],
+        ["bengali", "bangla", "ben"],
+        ["marathi", "mar"],
+        ["punjabi", "panjabi", "pan"],
+        ["gujarati", "guj"],
+        ["arabic", "ara"],
+        ["japanese", "jpn"],
+        ["korean", "kor"],
+        ["chinese", "chi", "zho"],
+        ["spanish", "spa"],
+        ["french", "fre", "fra"],
+        ["german", "ger", "deu"],
+        ["russian", "rus"],
     ]
 
     for priority, aliases in enumerate(languages):
@@ -315,6 +314,7 @@ async def get_search_results(search_filter, query, page=0):
 
     query_normalized = normalize_title(query)
 
+
     def sort_key(item):
 
         file = item[0]
@@ -346,6 +346,8 @@ async def get_search_results(search_filter, query, page=0):
         else:
             priority = 2
 
+        language_priority = get_language_priority(file_name)
+
         episode = get_episode_number(file_name)
 
         file_date = file.get("date")
@@ -356,11 +358,26 @@ async def get_search_results(search_filter, query, page=0):
 
         if episode is not None:
             season, episode_number = episode
-            return (priority, 0, season, episode_number, -date_value)
+            return (
+                priority,
+                language_priority,
+                0,
+                season,
+                episode_number,
+                -date_value
+            )
 
-        return (priority, 1, 0, 0, -date_value)
+        return (
+            priority,
+            language_priority,
+            1,
+            0,
+            0,
+            -date_value
+        )
 
     all_results.sort(key=sort_key)
+
 
 
     start = page * PAGE_SIZE
