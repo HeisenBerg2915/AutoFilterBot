@@ -24,12 +24,6 @@ from tag_cleaner import clean_file_name
 
 PAGE_SIZE = 8
 
-SPELL_TEXT = """<b><i><u>🚸നിർദ്ദേശങ്ങൾ🚸</u></i></b>
-<blockquote><b><i>🌿 ᴄʜᴇᴄᴋ ᴛʜᴇ ꜱᴘᴇʟʟɪɴɢ—ʙᴜᴛ ᴏɴʟʏ ɪꜰ ᴛʜᴀᴛ ᴍᴏᴠɪᴇ ʜᴀꜱ ʜᴀᴅ ᴀɴ ᴏᴛᴛ ʀᴇʟᴇᴀꜱᴇ.</i></b></blockquote>"""
-
-OTT_TEXT = """<b><i><u>🚸നിർദ്ദേശങ്ങൾ🚸</u></i></b>
-<blockquote><b><i>🌿 OTT റിലീസ് ആവാത്ത മൂവീസ് ചോദിച്ചു സമയം കളയണ്ട കിട്ടില്ല 👀</i></b></blockquote>"""
-
 SEARCH_GROUP_LINK = "https://t.me/+Ik14BdOewjQzYjI1"
 
 DATABASES = [
@@ -581,19 +575,10 @@ async def advantage_spell_chok(client, msg):
             if len(movielist) >= 6:
                 break
 
-    text = (
-        SPELL_TEXT
-        + "\n\n"
-        + OTT_TEXT
-        + "\n\n"
-        + "<b>⚠️ Must Read ⚠️</b>"
-    )
-
+    text = ""
+    
     if movielist:
-        text += (
-           "\n\n📌 <b>sᴇᴀʀᴄʜ ᴛɪᴘs</b>\n"
-           "\n🔍 <b>ᴏᴛʜᴇʀ ʀᴇsᴜʟᴛs</b>\n\n"
-        )
+
 
         for index, movie_name in enumerate(movielist, start=1):
             text += (
@@ -604,9 +589,14 @@ async def advantage_spell_chok(client, msg):
     else:
 
         text += (
-            "\n\n📌 <b>sᴇᴀʀᴄʜ ᴛɪᴘs</b>\n"
-            "\n🔍 <b>ᴏᴛʜᴇʀ ʀᴇsᴜʟᴛs</b>\n"
-            "\nɴᴏᴛʜɪɴɢ ғᴏᴜɴᴅ? ᴄʜᴇᴄᴋ ᴛʜᴇ sᴘᴇʟʟɪɴɢ ᴀɴᴅ ᴛʀʏ ᴀɢᴀɪɴ."
+            "\n\n<blockquote>"
+            "<b>ɴᴏᴛʜɪɴɢ ғᴏᴜɴᴅ ⚠️</b>\n\n"
+            "ᴄʜᴇᴄᴋ ᴛʜᴇ sᴘᴇʟʟɪɴɢ ᴀɴᴅ ᴛʀʏ ᴀɢᴀɪɴ.\n\n"
+            "സിനിമയുടെ പേര് ശരിയാണോ എന്ന് നോക്കൂ "
+            "അതിനുശേഷം വീണ്ടും സെർച്ച് ചെയ്യുക.\n\n"
+            "ᴏᴛᴛ റിലീസ് ആവാത്ത സിനിമകൾ ചോദിക്കരുത്.\n\n"
+            "ᴛʜᴇᴀᴛʀᴇ ᴘʀɪɴᴛ ഇവിടെ ലഭിക്കില്ല."
+            "</blockquote>"
         )
 
     await msg.reply_text(
