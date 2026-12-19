@@ -22,7 +22,13 @@ import imdbio
 
 from tag_cleaner import clean_file_name
 
-PAGE_SIZE = 10
+PAGE_SIZE = 8
+
+SPELL_TEXT = """<b><i><u>🚸നിർദ്ദേശങ്ങൾ🚸</u></i></b>
+<blockquote><b><i>🌿 ᴄʜᴇᴄᴋ ᴛʜᴇ ꜱᴘᴇʟʟɪɴɢ—ʙᴜᴛ ᴏɴʟʏ ɪꜰ ᴛʜᴀᴛ ᴍᴏᴠɪᴇ ʜᴀꜱ ʜᴀᴅ ᴀɴ ᴏᴛᴛ ʀᴇʟᴇᴀꜱᴇ.</i></b></blockquote>"""
+
+OTT_TEXT = """<b><i><u>🚸നിർദ്ദേശങ്ങൾ🚸</u></i></b>
+<blockquote><b><i>🌿 OTT റിലീസ് ആവാത്ത മൂവീസ് ചോദിച്ചു സമയം കളയണ്ട കിട്ടില്ല 👀</i></b></blockquote>"""
 
 SEARCH_GROUP_LINK = "https://t.me/+Ik14BdOewjQzYjI1"
 
@@ -576,17 +582,16 @@ async def advantage_spell_chok(client, msg):
                 break
 
     text = (
-        "<blockquote>"
-        "<b>⚠️ Must Read ⚠️</b>\n\n"
-        "🌿 <b>ᴄʜᴇᴄᴋ ᴛʜᴇ sᴘᴇʟʟɪɴɢ — ʙᴜᴛ ᴏɴʟʏ "
-        "ɪғ ᴛʜᴀᴛ ᴍᴏᴠɪᴇ ʜᴀs ʜᴀᴅ ᴀɴ ᴏᴛᴛ ʀᴇʟᴇᴀsᴇ.</b>\n"
-        "</blockquote>"
+        SPELL_TEXT
+        + "\n\n"
+        + OTT_TEXT
+        + "\n\n"
+        + "<b>⚠️ Must Read ⚠️</b>"
     )
 
     if movielist:
 
         text += (
-            "\n───────────────\n"
             "💡 <b>sᴜɢɢᴇsᴛɪᴏɴs</b>\n\n"
         )
 
@@ -599,7 +604,6 @@ async def advantage_spell_chok(client, msg):
     else:
 
         text += (
-            "\n━━━━━━━━━━━━━━━━━━\n"
             "💡 <b>sᴜɢɢᴇsᴛɪᴏɴs</b>\n"
             "<i>No suggestions available right now.</i>\n"
         )
