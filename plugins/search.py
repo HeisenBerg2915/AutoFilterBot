@@ -591,9 +591,10 @@ async def advantage_spell_chok(client, msg):
 
     if movielist:
 
-        text += (
-            "💡 <b>sᴜɢɢᴇsᴛɪᴏɴs</b>\n\n"
-        )
+    text += (
+       "\n\n📌 <b>sᴇᴀʀᴄʜ ᴛɪᴘs</b>\n"
+       "\n🔍 <b>ᴏᴛʜᴇʀ ʀᴇsᴜʟᴛs</b>\n\n"
+    )
 
         for index, movie_name in enumerate(movielist, start=1):
             text += (
@@ -604,8 +605,9 @@ async def advantage_spell_chok(client, msg):
     else:
 
         text += (
-            "💡 <b>sᴜɢɢᴇsᴛɪᴏɴs</b>\n"
-            "<i>No suggestions available right now.</i>\n"
+            "\n\n📌 <b>sᴇᴀʀᴄʜ ᴛɪᴘs</b>\n"
+            "\n🔍 <b>ᴏᴛʜᴇʀ ʀᴇsᴜʟᴛs</b>\n"
+            "\nɴᴏᴛʜɪɴɢ ғᴏᴜɴᴅ? ᴄʜᴇᴄᴋ ᴛʜᴇ sᴘᴇʟʟɪɴɢ ᴀɴᴅ ᴛʀʏ ᴀɢᴀɪɴ."
         )
 
     await msg.reply_text(
