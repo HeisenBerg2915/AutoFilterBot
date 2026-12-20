@@ -821,10 +821,18 @@ async def auto_filter(client, message):
         total_pages
     )
 
+
+    languages, quality = await get_search_metadata(
+        search_filter
+    )
+
     await message.reply_text(
-        f"🔎 Search Results: {query}\n\n"
-        f"📁 Found: {total} Files\n"
-        f"📄 Page: 1/{total_pages}",
+        f"»  ꜰɪʟᴍ : {query}\n"
+        f"»  ʟᴀɴɢᴜᴀɢᴇ : {languages}\n"
+        f"»  ǫᴜᴀʟɪᴛʏ : {quality}\n"
+        f"»  ᴛᴏᴛᴀʟ ꜰɪʟᴇꜱ : {total}\n\n"
+        f"【 📄 ᴘᴀɢᴇ : 01 / {total_pages:02d} 】\n\n"
+        f"⟬ ᴛᴇᴀᴍ ғʟɪᴍ ᴍᴀxx ⟭",
         reply_markup=keyboard
     )
 
