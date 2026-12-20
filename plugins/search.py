@@ -516,10 +516,17 @@ async def show_page(
         total_pages
     )
     
+    languages, quality = await get_search_metadata(
+        search_filter
+    )
+
     await message.edit_text(
-        f"🔎 Search Results: {query}\n\n"
-        f"📁 Found: {total} Files\n"
-        f"📄 Page: {page + 1}/{total_pages}",
+        f"»  ꜰɪʟᴍ : {query}\n"
+        f"»  ʟᴀɴɢᴜᴀɢᴇ : {languages}\n"
+        f"»  ǫᴜᴀʟɪᴛʏ : {quality}\n"
+        f"»  ᴛᴏᴛᴀʟ ꜰɪʟᴇꜱ : {total}\n\n"
+        f"【 📄 ᴘᴀɢᴇ : {page + 1:02d} / {total_pages:02d} 】\n\n"
+        f"⟬ ᴛᴇᴀᴍ ғʟɪᴍ ᴍᴀxx ⟭",
         reply_markup=keyboard
     )
 
