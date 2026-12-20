@@ -404,6 +404,81 @@ async def count_search_results(search_filter):
 
     return sum(counts)
 
+async def get_search_metadata(search_filter):
+
+    languages = set()
+    qualities = set()
+
+    language_list = {
+        "Malayalam": ["mal", "malayalam"],
+        "Tamil": ["tam", "tamil"],
+        "English": ["eng", "english"],
+        "Hindi": ["hin", "hindi"],
+        "Telugu": ["tel", "telugu"],
+        "Kannada": ["kan", "kannada"]
+    }
+
+    quality_list = [
+        "HD_Original",
+        "2160p",
+        "1080p",
+        "720p",
+        "480p",
+        "BluRay",
+        "WEB-DL",
+        "HDRip"
+    ]
+
+    async def fetch_files(collection):
+        if collection is None:
+            return []
+
+        return await collection.find(
+            search_filter,
+            {"file_name": 1, "caption": 1}
+        ).to_list(length=None)
+
+    results = await asyncio.gather(
+        *[fetch_files(collection) for collection, _ in DATABASES]
+    )
+
+    for files in results:
+        for file in files:
+            name = str(
+                file.get("file_name")
+                or file.get("caption")
+                or ""
+            )
+
+            for language, aliases in language_list.items():
+                if any(
+                    re.search(
+                        rf"(?<![a-z]){re.escape(alias)}(?![a-z])",
+                        name,
+                        re.I
+                    )
+                    for alias in aliases
+                ):
+                    languages.add(language)
+
+            for quality in quality_list:
+                if re.search(
+                    re.escape(quality).replace(r"\_", r"[_ .-]?"),
+                    name,
+                    re.I
+                ):
+                    qualities.add(quality)
+
+    language_text = ", ".join(
+        lang for lang in language_list if lang in languages
+    ) or "Unknown"
+
+    quality_text = ", ".join(
+        q for q in quality_list if q in qualities
+    ) or "Unknown"
+
+    return language_text, quality_text
+
 
 async def show_page(
     client,
@@ -440,7 +515,7 @@ async def show_page(
         page,
         total_pages
     )
-
+    
     await message.edit_text(
         f"🔎 Search Results: {query}\n\n"
         f"📁 Found: {total} Files\n"
