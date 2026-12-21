@@ -1,8 +1,6 @@
 import re
 
-from bson import ObjectId
 from pyrogram import Client, filters
-from pyrogram.enums import ParseMode
 from pyrogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 
 from config import ADMINS
@@ -13,6 +11,7 @@ MEDIA_TYPES = (
     "document", "video", "audio", "photo", "animation",
     "voice", "video_note"
 )
+
 
 DATABASES = {
     "1": ("DB1", files_col),
@@ -34,17 +33,6 @@ def get_media(message):
     return None
 
 
-def format_file_size(size):
-    if not size:
-        return "Unknown Size"
-
-    if size >= 1024 ** 3:
-        return f"{size / (1024 ** 3):.2f} GB"
-    elif size >= 1024 ** 2:
-        return f"{size / (1024 ** 2):.1f} MB"
-    else:
-        return f"{size / 1024:.0f} KB"
-
 # DELETE SINGLE FILE OR SEARCH BY NAME
 @Client.on_message(
     filters.command("delete") & filters.user(ADMINS)
@@ -54,12 +42,13 @@ async def delete_file(client, message):
     replied = message.reply_to_message
     media = get_media(replied)
 
-    # OLD REPLY-BASED DELETE
+    # REPLY-BASED DELETE
     if media:
 
         deleted = 0
 
         for name, collection in DATABASES.values():
+
             if collection is None:
                 continue
 
@@ -74,7 +63,7 @@ async def delete_file(client, message):
 
         if deleted:
             await message.reply_text(
-                f"✅ File successfully deleted!\n"
+                "✅ File successfully deleted!\n"
                 f"🗑️ Deleted records: {deleted}"
             )
         else:
@@ -84,43 +73,71 @@ async def delete_file(client, message):
 
         return
 
-
-    # FILE NAME SEARCH - DELETE ALL MATCHING FILES
-
+    # FILE NAME SEARCH
     if not message.text or len(message.text.split(maxsplit=1)) < 2:
+
         await message.reply_text(
-            "⚠️ Usage:\n/delete File Name"
+            "⚠️ Usage:\n"
+            "/delete File Name"
         )
         return
 
     search_name = message.text.split(maxsplit=1)[1].strip()
 
     if not search_name:
-        await message.reply_text("⚠️ File name നൽകുക.")
+        await message.reply_text(
+            "⚠️ File name നൽകുക."
+        )
         return
 
-    pattern = re.escape(search_name)
+    # FLEXIBLE SEARCH
+    words = search_name.split()
+
+    pattern = r"[\W_]*".join(
+        re.escape(word) for word in words
+    )
 
     deleted_total = 0
     report = []
 
+    # SEARCH ALL DATABASES
     for db_number, (db_name, collection) in DATABASES.items():
 
         if collection is None:
-            report.append(f"{db_name}: Not connected")
+            report.append(
+                f"{db_name}: Not connected"
+            )
             continue
 
         result = await collection.delete_many({
             "$or": [
-                {"file_name": {"$regex": pattern, "$options": "i"}},
-                {"filename": {"$regex": pattern, "$options": "i"}}
+                {
+                    "file_name": {
+                        "$regex": pattern,
+                        "$options": "i"
+                    }
+                },
+                {
+                    "filename": {
+                        "$regex": pattern,
+                        "$options": "i"
+                    }
+                },
+                {
+                    "caption": {
+                        "$regex": pattern,
+                        "$options": "i"
+                    }
+                }
             ]
         })
 
         deleted = result.deleted_count
         deleted_total += deleted
 
-        report.append(f"{db_name}: {deleted} files deleted")
+        report.append(
+            f"{db_name}: {deleted} files deleted"
+        )
 
     await message.reply_text(
         f"✅ DELETE COMPLETED!\n\n"
@@ -128,6 +145,7 @@ async def delete_file(client, message):
         f"🗑️ Total Deleted: {deleted_total}\n\n"
         + "\n".join(report)
     )
+
 
 # DELETE ALL FILES FROM ALL DATABASES
 @Client.on_message(
@@ -144,7 +162,9 @@ async def delete_all_indexed_files(client, message):
     total = 0
 
     for name, collection in collections:
+
         if collection is not None:
+
             total += await collection.count_documents({
                 "_id": {
                     "$ne": "__index_round_robin_state__"
@@ -152,6 +172,7 @@ async def delete_all_indexed_files(client, message):
             })
 
     if total == 0:
+
         await message.reply_text(
             "📁 No indexed files found!"
         )
@@ -188,6 +209,7 @@ async def delete_all_indexed_files(client, message):
 async def delete_all_callback(client, query):
 
     if not query.from_user or query.from_user.id not in ADMINS:
+
         await query.answer(
             "⛔ Unauthorized!",
             show_alert=True
@@ -195,6 +217,7 @@ async def delete_all_callback(client, query):
         return
 
     if query.data == "cancel_delete_all_files":
+
         await query.answer("Cancelled")
 
         await query.message.edit_text(
@@ -214,7 +237,9 @@ async def delete_all_callback(client, query):
     for name, collection in collections:
 
         if collection is None:
-            report.append(f"{name}: Not connected")
+            report.append(
+                f"{name}: Not connected"
+            )
             continue
 
         result = await collection.delete_many({
