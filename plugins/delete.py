@@ -84,12 +84,12 @@ async def delete_file(client, message):
 
         return
 
-    # FILE NAME SEARCH
+
+    # FILE NAME SEARCH - DELETE ALL MATCHING FILES
+
     if not message.text or len(message.text.split(maxsplit=1)) < 2:
         await message.reply_text(
-            "⚠️ ഉപയോഗം:\n"
-            "/delete Money Heist\n\n"
-            "അല്ലെങ്കിൽ File-ന് Reply നൽകി /delete അയക്കുക."
+            "⚠️ Usage:\n/delete File Name"
         )
         return
 
@@ -100,183 +100,34 @@ async def delete_file(client, message):
         return
 
     pattern = re.escape(search_name)
-    results = []
+
+    deleted_total = 0
+    report = []
 
     for db_number, (db_name, collection) in DATABASES.items():
 
         if collection is None:
+            report.append(f"{db_name}: Not connected")
             continue
 
-        cursor = collection.find({
+        result = await collection.delete_many({
             "$or": [
                 {"file_name": {"$regex": pattern, "$options": "i"}},
                 {"filename": {"$regex": pattern, "$options": "i"}}
             ]
-        }).limit(10)
+        })
 
-        async for doc in cursor:
-            file_name = (
-                doc.get("file_name")
-                or doc.get("filename")
-                or "Unknown File"
-            )
+        deleted = result.deleted_count
+        deleted_total += deleted
 
-            results.append({
-                "db": db_number,
-                "db_name": db_name,
-                "id": str(doc["_id"]),
-                "name": file_name,
-                "size": format_file_size(doc.get("file_size", 0))
-            })
-
-    if not results:
-        await message.reply_text(
-            f"❌ No files found for:\n{search_name}"
-        )
-        return
-
-    buttons = []
-
-    for item in results:
-        buttons.append([
-            InlineKeyboardButton(
-                f"📁 {item['name'][:30]} | 📦 {item['size']} ({item['db_name']})",
-                callback_data=f"delfile_pick:{item['db']}:{item['id']}"
-            )
-        ])
+        report.append(f"{db_name}: {deleted} files deleted")
 
     await message.reply_text(
+        f"✅ DELETE COMPLETED!\n\n"
         f"🔎 Search: {search_name}\n"
-        f"📁 Found: {len(results)} files\n\n"
-        "Delete ചെയ്യേണ്ട File തിരഞ്ഞെടുക്കുക:",
-        reply_markup=InlineKeyboardMarkup(buttons),
-        parse_mode=ParseMode.DISABLED
+        f"🗑️ Total Deleted: {deleted_total}\n\n"
+        + "\n".join(report)
     )
-
-
-# SELECT FILE
-@Client.on_callback_query(
-    filters.regex(r"^delfile_pick:")
-)
-async def delete_file_pick(client, query):
-
-    if not query.from_user or query.from_user.id not in ADMINS:
-        await query.answer("⛔ Unauthorized!", show_alert=True)
-        return
-
-    try:
-        _, db_number, file_id = query.data.split(":")
-
-        if db_number not in DATABASES:
-            raise ValueError
-
-        db_name, collection = DATABASES[db_number]
-
-        if collection is None:
-            await query.answer("Database not connected!", show_alert=True)
-            return
-
-        doc = await collection.find_one({
-            "_id": ObjectId(file_id)
-        })
-
-        if not doc:
-            await query.answer("File not found!", show_alert=True)
-            return
-
-        file_name = (
-            doc.get("file_name")
-            or doc.get("filename")
-            or "Unknown File"
-        )
-
-        buttons = InlineKeyboardMarkup([
-            [
-                InlineKeyboardButton(
-                    "⚠️ CONFIRM DELETE",
-                    callback_data=f"delfile_confirm:{db_number}:{file_id}"
-                )
-            ],
-            [
-                InlineKeyboardButton(
-                    "❌ CANCEL",
-                    callback_data="delfile_cancel"
-                )
-            ]
-        ])
-
-        await query.message.edit_text(
-            f"⚠️ CONFIRM FILE DELETE?\n\n"
-            f"📁 File: {file_name}\n"
-            f"🗄️ Database: {db_name}\n\n"
-            "Are you sure?",
-            reply_markup=buttons,
-            parse_mode=ParseMode.DISABLED
-        )
-
-        await query.answer()
-
-    except Exception:
-        await query.answer("Something went wrong!", show_alert=True)
-
-
-# CONFIRM FILE DELETE
-@Client.on_callback_query(
-    filters.regex(r"^delfile_confirm:")
-)
-async def delete_file_confirm(client, query):
-
-    if not query.from_user or query.from_user.id not in ADMINS:
-        await query.answer("⛔ Unauthorized!", show_alert=True)
-        return
-
-    try:
-        _, db_number, file_id = query.data.split(":")
-
-        if db_number not in DATABASES:
-            raise ValueError
-
-        db_name, collection = DATABASES[db_number]
-
-        if collection is None:
-            await query.answer("Database not connected!", show_alert=True)
-            return
-
-        result = await collection.delete_one({
-            "_id": ObjectId(file_id)
-        })
-
-        if result.deleted_count:
-            await query.answer("File deleted!")
-
-            await query.message.edit_text(
-                f"✅ File successfully deleted!\n\n"
-                f"🗄️ Database: {db_name}\n"
-                f"🗑️ Deleted records: 1"
-            )
-        else:
-            await query.answer("File not found!", show_alert=True)
-
-    except Exception:
-        await query.answer("Delete failed!", show_alert=True)
-
-
-# CANCEL FILE DELETE
-@Client.on_callback_query(
-    filters.regex(r"^delfile_cancel$")
-)
-async def delete_file_cancel(client, query):
-
-    if not query.from_user or query.from_user.id not in ADMINS:
-        await query.answer("⛔ Unauthorized!", show_alert=True)
-        return
-
-    await query.answer("Cancelled")
-
-    await query.message.edit_text(
-        "❎ Delete operation cancelled."
-    )
-
 
 # DELETE ALL FILES FROM ALL DATABASES
 @Client.on_message(
