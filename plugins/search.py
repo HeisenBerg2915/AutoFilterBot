@@ -107,7 +107,6 @@ def build_search_filter(query):
     """Build a bounded, punctuation-tolerant MongoDB search filter."""
     query = (query or "").strip()
 
-    # Ignore unusually long queries instead of sending huge regexes to MongoDB.
     if not query or len(query) > MAX_SEARCH_QUERY_LENGTH:
         return None
 
@@ -119,12 +118,13 @@ def build_search_filter(query):
 
     for group in groups:
         word = re.sub(r"[^\w]", "", group, flags=re.UNICODE)
+
         if not word:
             continue
+
         if len(word) > MAX_SEARCH_WORD_LENGTH:
             return None
 
-        # Still matches punctuation/spacing variants, e.g. Suzhal-The Vortex.
         pattern = r"[\W_]*".join(re.escape(char) for char in word)
         word_patterns.append(pattern)
 
@@ -140,11 +140,10 @@ def build_search_filter(query):
             + r"($|[\W_])"
         )
 
-    # Final defensive bound on the generated pattern itself.
     if len(pattern) > 2048:
         return None
 
-    return {
+    base_filter = {
         "$or": [
             {
                 "file_name": {
@@ -171,6 +170,43 @@ def build_search_filter(query):
             }
         ]
     }
+
+    # Language search support
+    language_aliases = {
+        "malayalam", "mal",
+        "tamil", "tam",
+        "english", "eng",
+        "hindi", "hin",
+        "telugu", "tel",
+        "kannada", "kan",
+        "bengali", "bangla", "ben",
+        "marathi", "mar",
+        "punjabi", "panjabi", "pan",
+        "gujarati", "guj",
+        "arabic", "ara",
+        "japanese", "jpn",
+        "korean", "kor",
+        "chinese", "chi", "zho",
+        "spanish", "spa",
+        "french", "fre", "fra",
+        "german", "ger", "deu",
+        "russian", "rus"
+    }
+
+    if len(groups) > 1 and groups[-1].casefold() in language_aliases:
+        title_only_filter = build_search_filter(
+            " ".join(groups[:-1])
+        )
+
+        if title_only_filter:
+            return {
+                "$or": [
+                    base_filter,
+                    title_only_filter
+                ]
+            }
+
+    return base_filter
 
 
 def get_file_buttons(
