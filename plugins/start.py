@@ -8,7 +8,7 @@ from uuid import uuid4
 from bson import ObjectId
 
 from pyrogram import Client, filters
-from pyrogram.enums import ParseMode
+from pyrogram.enums import ParseMode, ChatMemberStatus
 from pyrogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 
 from database import (
@@ -21,6 +21,8 @@ from database import (
     notify_requests_col,
     search_sessions_col
 )
+
+from plugins.join_requests import CHANNEL_1_ID, CHANNEL_2_ID
 
 from tag_cleaner import clean_file_name
 
@@ -96,25 +98,41 @@ async def send_log(client, text):
 # CHECK JOIN REQUESTS
 # =========================
 
-async def check_join_requests(user_id):
 
-    try:
+async def check_join_requests(client, user_id):
 
-        request_one = await reqone.find_one({
+    async def verify(channel_id, collection):
+        try:
+            member = await client.get_chat_member(
+                channel_id, user_id
+            )
+
+            if member.status in (
+                ChatMemberStatus.MEMBER,
+                ChatMemberStatus.ADMINISTRATOR,
+                ChatMemberStatus.OWNER
+            ):
+                return True
+
+            if (
+                member.status == ChatMemberStatus.RESTRICTED
+                and member.is_member
+            ):
+                return True
+
+        except Exception as e:
+            print(f"Membership Check Error: {e}")
+
+        request = await collection.find_one({
             "user_id": user_id
         })
 
-        request_two = await reqtwo.find_one({
-            "user_id": user_id
-        })
+        return request is not None
 
-        return bool(request_one and request_two)
+    one = await verify(CHANNEL_1_ID, reqone)
+    two = await verify(CHANNEL_2_ID, reqtwo)
 
-    except Exception as e:
-
-        print(f"Join Request Check Error: {e}")
-
-        return False
+    return one and two
 
 
 # =========================
@@ -718,7 +736,7 @@ async def try_again_callback(client, callback_query):
 
     # CHECK BOTH REQUESTS
 
-    joined = await check_join_requests(user_id)
+    joined = await check_join_requests(client, user_id)
 
     if not joined:
 
