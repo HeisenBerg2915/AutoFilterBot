@@ -581,7 +581,7 @@ async def start_command(client, message):
 
                     return
 
-                joined = await check_join_requests(user_id)
+                joined = await check_join_requests(client, user_id)
 
                 if not joined:
 
