@@ -6,7 +6,7 @@ from database import reqone, reqtwo
 
 # CHANNEL IDs
 CHANNEL_1_ID = -1003907608959
-CHANNEL_2_ID = -1003779527451
+CHANNEL_2_ID = -1002670818803
 
 
 @Client.on_chat_join_request()
