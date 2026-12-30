@@ -6,49 +6,44 @@ from pyrogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 from database import groups_col
 from config import ADMINS
 
-
 PAGE_SIZE = 8
 
 
-# SAVE GROUP AUTOMATICALLY
+# AUTO SAVE GROUP
 @Client.on_message(filters.group, group=1)
 async def save_group(client, message):
-
     chat = message.chat
-
-    group_data = {
-        "id": chat.id,
-        "title": chat.title,
-        "username": chat.username,
-        "type": str(chat.type)
-    }
 
     await groups_col.update_one(
         {"id": chat.id},
-        {"$set": group_data},
+        {"$set": {
+            "id": chat.id,
+            "title": chat.title,
+            "username": chat.username,
+            "type": str(chat.type)
+        }},
         upsert=True
     )
 
 
-# GROUP ID COMMAND
+# GROUP ID
 @Client.on_message(filters.command("id") & filters.group)
 async def group_id(client, message):
-
     await message.reply_text(
         f"🆔 Group ID: `{message.chat.id}`"
     )
 
 
-# SHOW REGISTERED GROUPS
-async def show_groups(client, message, offset=0, edit=False):
+# GROUP LIST
+async def show_groups(client, message, offset=0):
 
     total = await groups_col.count_documents({})
 
-    groups = await groups_col.find({}) \
-        .sort("title", 1) \
-        .skip(offset) \
-        .limit(PAGE_SIZE) \
-        .to_list(length=PAGE_SIZE)
+    groups = await groups_col.find({}).sort(
+        "title", 1
+    ).skip(offset).limit(PAGE_SIZE).to_list(
+        length=PAGE_SIZE
+    )
 
     text = (
         "👥 <b>REGISTERED GROUPS</b>\n\n"
@@ -57,19 +52,12 @@ async def show_groups(client, message, offset=0, edit=False):
     )
 
     for i, group in enumerate(groups, start=offset + 1):
-
-        title = html.escape(
-            group.get("title") or "Unknown"
-        )
-
-        chat_id = group.get("id", "N/A")
-        username = group.get("username")
-
+        title = html.escape(group.get("title") or "Unknown")
         text += f"<b>{i}. {title}</b>\n"
-        text += f"🆔 <code>{chat_id}</code>\n"
+        text += f"🆔 <code>{group.get('id')}</code>\n"
 
-        if username:
-            text += f"🔗 @{html.escape(username)}\n"
+        if group.get("username"):
+            text += f"🔗 @{html.escape(group['username'])}\n"
 
         text += "\n"
 
@@ -77,6 +65,7 @@ async def show_groups(client, message, offset=0, edit=False):
         text += "No registered groups found."
 
     buttons = []
+
     nav = []
 
     if offset > 0:
@@ -98,47 +87,34 @@ async def show_groups(client, message, offset=0, edit=False):
     if nav:
         buttons.append(nav)
 
-    keyboard = (
-        InlineKeyboardMarkup(buttons)
-        if buttons else None
+    keyboard = InlineKeyboardMarkup(buttons) if buttons else None
+
+    await message.reply_text(
+        text,
+        reply_markup=keyboard,
+        parse_mode="html"
     )
 
-    if edit:
-        await message.edit_text(
-            text,
-            reply_markup=keyboard,
-            parse_mode="html"
-        )
-    else:
-        await message.reply_text(
-            text,
-            reply_markup=keyboard,
-            parse_mode="html"
-        )
 
-
-# /GROUPS COMMAND - ADMINS ONLY
-@Client.on_message(
-    filters.command("groups") &
-    filters.private &
-    filters.user(ADMINS)
-)
+# ADMIN GROUP COMMAND
+@Client.on_message(filters.command("groups") & filters.private)
 async def groups_command(client, message):
+
+    if not message.from_user or message.from_user.id not in ADMINS:
+        await message.reply_text(
+            "⛔ You are not authorized to use this command."
+        )
+        return
 
     await show_groups(client, message)
 
 
-# NEXT / PREVIOUS BUTTONS
-@Client.on_callback_query(
-    filters.regex(r"^groups_page:(\d+)$")
-)
+# PAGINATION
+@Client.on_callback_query(filters.regex(r"^groups_page:(\d+)$"))
 async def groups_page_callback(client, query):
 
     if not query.from_user or query.from_user.id not in ADMINS:
-        await query.answer(
-            "Not Authorized!",
-            show_alert=True
-        )
+        await query.answer("Not Authorized!", show_alert=True)
         return
 
     offset = int(query.matches[0].group(1))
@@ -148,6 +124,5 @@ async def groups_page_callback(client, query):
     await show_groups(
         client,
         query.message,
-        offset=offset,
-        edit=True
+        offset
     )
